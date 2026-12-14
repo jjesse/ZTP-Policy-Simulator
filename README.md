@@ -161,8 +161,22 @@ Every connection is its own session with its own API client, token cache, rate l
 ## Run
 - Windows: `Zscaler-Troubleshooting-Toolkit.exe` — serves http://127.0.0.1:8787 and opens your browser (`PORT`, `NO_OPEN=1` and `NO_UPDATE_CHECK=1` supported). When a newer version is on GitHub it shows an update prompt with the download for your computer.
 - macOS: `codesign --sign - ./Zscaler-Troubleshooting-Toolkit-macos-arm64 && xattr -d com.apple.quarantine ./Zscaler-Troubleshooting-Toolkit-macos-arm64`, then run it.
+- Linux (from source, Node.js 20+):
+  - Desktop: `npm ci --omit=dev && npm start` — serves http://127.0.0.1:8787 and opens your browser.
+  - Headless / remote over SSH: `npm ci --omit=dev && NO_OPEN=1 npm start`, then forward the port from your local machine (`ssh -L 8787:127.0.0.1:8787 user@linux-box`) so traffic stays on loopback.
+  - Optional standalone binary: `npm install && npx pkg . --targets node20-linux-x64 --no-bytecode --options max-old-space-size=3072 --public --public-packages "*" --out-path dist` (or `node20-linux-arm64`).
+- Docker:
+  - Build and run:
+    ```bash
+    docker build -t ztp-policy-simulator .
+    docker run --rm -p 127.0.0.1:8787:8787 -v ztp-data:/home/node/ZTP-Policy-Simulator ztp-policy-simulator
+    ```
+  - Or with Compose: `docker compose up --build` (see `docker-compose.yml`).
+  - The image sets `HOST=0.0.0.0` and `NO_OPEN=1` inside the container, while `-p 127.0.0.1:8787:8787` keeps it bound to loopback on the host. If you expose it over a network, place a TLS reverse proxy in front of it.
+  - Mount `/home/node/ZTP-Policy-Simulator` (as above) to persist saved snapshots and policy-change undo logs. To read host Client Connector logs from ZCC Log Explorer, bind-mount the log directory read-only and set `ZCC_LOG_DIRS` (e.g. `-v /var/log/zscaler:/zcc-logs:ro -e ZCC_LOG_DIRS=/zcc-logs`).
+  - Behind SSL inspection (e.g. Zscaler): pass your root CA bundle during build (`docker build --secret id=ca_cert,src=/path/to/CAbundle.pem -t ztp-policy-simulator .`) and at runtime (`-v /path/to/CAbundle.pem:/etc/ssl/custom-ca.pem:ro -e NODE_EXTRA_CA_CERTS=/etc/ssl/custom-ca.pem`).
 - The download zips keep their `ZTP-Policy-Simulator-<version>-<platform>.zip` names so the update prompt in older versions still finds them.
-- From source: `npm install && npm start`; tests `npm test`; build `npm run build`.
+- From source (dev / tests / Windows & macOS builds): `npm install && npm start`; tests `npm test`; build `npm run build`.
 - **Try with sample policies** works with no tenant. **Save policy snapshot** (rules only, no credentials) writes to `~/ZTP-Policy-Simulator/snapshots/`; **Open saved snapshot** simulates offline.
 
 ## API notes

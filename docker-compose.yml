@@ -1,0 +1,19 @@
+services:
+  toolkit:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8787"
+      NO_OPEN: "1"
+      # NO_UPDATE_CHECK: "1"
+      # ZCC_LOG_DIRS: "/zcc-logs"
+      # NODE_EXTRA_CA_CERTS: "/etc/ssl/custom-ca.pem"
+    volumes:
+      - ztp-data:/home/node/ZTP-Policy-Simulator
+      # - /var/log/zscaler:/zcc-logs:ro
+      # - /path/to/CAbundle.pem:/etc/ssl/custom-ca.pem:ro
+
+volumes:
+  ztp-data:
